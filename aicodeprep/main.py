@@ -5,6 +5,7 @@ import pyperclip
 import yaml
 import logging
 from typing import List, Tuple
+from extensions import process_files_to_html
 
 # Set up logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -98,7 +99,7 @@ def collect_potential_files() -> List[Tuple[str, str]]:
 
         # Filter directories
         dirs[:] = [d for d in dirs if should_process_directory(os.path.join(root, d))
-                   and not d.startswith('.')]
+                    and not d.startswith('.')]
 
         for file in files:
             file_path = os.path.join(root, file)
@@ -187,6 +188,17 @@ def main():
                         help="Do NOT copy output to clipboard (default: copy to clipboard)")
     parser.add_argument("-o", "--output", default="fullcode.txt",
                         help="Output file name (default: fullcode.txt)")
+    parser.add_argument("-s", "--style", default="",
+                        help="""
+                        Default is set to "default"-style. Style your html output file with:
+                        monokai, 
+                        bw, 
+                        sas, 
+                        xcode,
+                        lightbulb,
+                        github-dark,
+                        rrt
+                        """)
     parser.add_argument("-d", "--debug", action="store_true",
                         help="Enable debug logging")
 
@@ -204,7 +216,31 @@ def main():
     filtered_files = filter_files(potential_files)
     logging.info(f"After filtering: {len(filtered_files)} files")
 
-    files_processed = process_files(filtered_files, args.output)
+    # Extracting extension
+    extension = pathlib.Path(args.output).suffix.lower()
+    
+    # allowed Style Sheets from pygments
+    style_list =[
+        "monokai",
+        "bw",
+        "sas",
+        "xcode",
+        "lightbulb",
+        "github-dark",
+        "rrt"
+    ]
+    
+    # Get custom style Informations
+    custom_style = args.style
+    
+    if extension == ".html":
+        if custom_style != "" and custom_style in style_list:
+            files_processed = process_files_to_html(filtered_files, args.output, style=custom_style)
+        else:
+            files_processed = process_files_to_html(filtered_files, args.output)
+        
+    else:
+        files_processed = process_files(filtered_files, args.output)
 
     logging.info(f"Concatenation complete! Processed {files_processed} code files.")
     logging.info(f"Output written to {args.output}")
